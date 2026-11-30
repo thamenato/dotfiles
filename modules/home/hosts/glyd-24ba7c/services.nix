@@ -22,12 +22,13 @@
               {
                 criteria = "Samsung Electric Company Odyssey G91SD HNTYC00800";
                 mode = "5120x1440@143.987";
-                position = "0,0";
+                position = "1600,0";
               }
               {
+                # Laptop on the left; 2560x1600 at scale 1.6 -> 1600x1000 logical.
                 criteria = "eDP-1";
-                mode = "2560x1600@90";
-                position = "5120,0";
+                mode = "2560x1600@90.000";
+                position = "0,0";
                 scale = 1.6;
               }
             ];

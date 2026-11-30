@@ -37,14 +37,15 @@
 
         outputs = {
           "DP-3" = {
-            # samsung (main)
+            # samsung (main, right of the laptop)
             mode = {
               width = 5120;
               height = 1440;
               refresh = 143.987;
             };
             position = {
-              x = 0;
+              # laptop's logical width: 2560 / 1.6
+              x = 1600;
               y = 0;
             };
           };
@@ -57,7 +58,7 @@
             };
             scale = 1.6;
             position = {
-              x = 5120;
+              x = 0;
               y = 0;
             };
           };
