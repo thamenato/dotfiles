@@ -102,8 +102,8 @@ gpu-setup host=`hostname` user=`whoami`:
     echo "Running: sudo $setup"
     sudo "$setup"
 
-# Build the slow local packages for every host and upload them to ncps, so the
-# other machines substitute instead of compiling. Run after `nix flake update`.
+# Build the packages no public cache serves (see modules/cache.nix) and upload
+# them to ncps, so the other machines substitute them. Run after `nix flake update`.
 push-cache:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -119,17 +119,17 @@ push-cache:
         exit 1
     fi
 
-    # Only packages, never whole generations: the cache serves GETs to anyone
-    # who can reach it, and generations contain generated personal config.
-    # noctalia is the slow one (~7 min); Ubuntu hosts use a PAM-patched variant.
-    attrs=$(nix eval --raw .#homeConfigurations --apply 'hs: builtins.concatStringsSep "\n"
-        (map (n: ".#homeConfigurations.\"${n}\".config.programs.noctalia.package") (builtins.attrNames hs))')
+    echo ">>> building .#cache-push"
+    root=$(nix build --no-link --print-out-paths .#cache-push)
 
-    echo ">>> building"
-    # shellcheck disable=SC2086
-    paths=$(nix build --no-link --print-out-paths $attrs | sort -u)
+    # The packages themselves; the link farm stays local.
+    paths=$(nix-store --query --references "$root")
     echo "$paths"
 
+    # Sign whole closures: ncps only accepts uploads carrying our key, and
+    # nix copy also uploads upstream dependencies ncps hasn't stored yet
+    # (it doesn't consult its upstreams for /upload). Already-stored paths
+    # are skipped.
     echo ">>> signing and uploading to $cache"
     # shellcheck disable=SC2086
     nix store sign --recursive --key-file "$key" $paths
