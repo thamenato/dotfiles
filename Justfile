@@ -102,6 +102,41 @@ gpu-setup host=`hostname` user=`whoami`:
     echo "Running: sudo $setup"
     sudo "$setup"
 
+# Build the slow local packages for every host and upload them to ncps, so the
+# other machines substitute instead of compiling. Run after `nix flake update`.
+push-cache:
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    cache="https://nix-cache.cthyllaxy.xyz"
+    key="{{ home_dir() }}/.config/nix/ncps-upload.sec"
+
+    if [ ! -f "$key" ]; then
+        echo "no upload key at $key. Create one, then trust it in ncps:"
+        echo "  mkdir -p ~/.config/nix"
+        echo "  (umask 077; nix key generate-secret --key-name \"\$(hostname)-ncps-upload-1\" > $key)"
+        echo "  nix key convert-secret-to-public < $key   # -> --cache-trusted-upload-key=<this>"
+        exit 1
+    fi
+
+    # Only packages, never whole generations: the cache serves GETs to anyone
+    # who can reach it, and generations contain generated personal config.
+    # noctalia is the slow one (~7 min); Ubuntu hosts use a PAM-patched variant.
+    attrs=$(nix eval --raw .#homeConfigurations --apply 'hs: builtins.concatStringsSep "\n"
+        (map (n: ".#homeConfigurations.\"${n}\".config.programs.noctalia.package") (builtins.attrNames hs))')
+
+    echo ">>> building"
+    # shellcheck disable=SC2086
+    paths=$(nix build --no-link --print-out-paths $attrs | sort -u)
+    echo "$paths"
+
+    echo ">>> signing and uploading to $cache"
+    # shellcheck disable=SC2086
+    nix store sign --recursive --key-file "$key" $paths
+    # shellcheck disable=SC2086
+    nix copy --to "$cache/upload" $paths
+    echo ">>> done"
+
 # Evaluate every host (and its assertions) without building or switching.
 # `nix flake check` already evaluates each homeConfigurations entry's
 # activation package ("build skipped"), so no extra checks.* outputs are needed.

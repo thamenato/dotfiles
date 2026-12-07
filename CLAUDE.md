@@ -8,6 +8,7 @@ Home-manager config for every host. NixOS system configs live elsewhere; this re
 - Build before switching so errors show up without touching the running session: `nix build '.#homeConfigurations."$USER@$(hostname)".activationPackage' --no-link`. Then run `nh home switch . -a`.
 - Run long builds in a real terminal, never through Claude's `!` prefix. It has a time limit and cuts output off silently, so a killed build looks like a hang.
 - Run `just check` (`nix flake check`) after changing shared modules: it evaluates every host, including ones you aren't on, and fails on the Ubuntu-host assertions in `base.nix`. It isn't part of pre-commit.
+- After `nix flake update`, run `just push-cache` on one machine: it builds noctalia (~7 min, no public cache has it) for every host and uploads it to our ncps cache (`nix-cache.cthyllaxy.xyz`), so the other machines substitute it. It uploads packages only, never generations, because the cache serves reads to anyone. Each pushing machine needs its own key in `~/.config/nix/ncps-upload.sec`, trusted in ncps via `--cache-trusted-upload-key`.
 - Commit straight to `main` in this repo; no feature branches or worktrees. Pre-commit (alejandra, deadnix, ...) runs on commit.
 - Zen spaces/containers are written by an activation script that skips silently while Zen is running. If one is missing, quit Zen and switch again.
 
