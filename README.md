@@ -26,7 +26,7 @@ nh home switch . -a
 
 ```shell
 scripts/ubuntu-bootstrap.sh   # prints status and the next command to run
-just new-host                 # copy a host template for this machine
+just new-host                 # scaffold this machine's host module
 just doctor                   # read-only health check
 ```
 

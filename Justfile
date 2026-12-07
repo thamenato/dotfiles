@@ -106,32 +106,48 @@ gpu-setup host=`hostname` user=`whoami`:
 doctor:
     ./scripts/ubuntu-bootstrap.sh doctor
 
-# Scaffold a new non-NixOS host module, cloned from an existing one
-new-host HOSTNAME=`hostname` TEMPLATE="glyd-24ba7c":
+# Scaffold a new Ubuntu host module (imports profiles/ubuntu-workstation)
+new-host HOSTNAME=`hostname`:
     #!/usr/bin/env bash
     set -euo pipefail
 
-    src="modules/home/hosts/{{ TEMPLATE }}"
     dst="modules/home/hosts/{{ HOSTNAME }}"
     cfg="modules/home/default.nix"
 
-    if [ ! -d "$src" ]; then
-        echo "template host not found: $src"
-        exit 1
-    fi
     if [ -d "$dst" ]; then
         echo "$dst already exists -- nothing to do"
         exit 1
     fi
 
-    echo ">>> copying $src -> $dst"
-    cp -r "$src" "$dst"
+    echo ">>> writing $dst/default.nix"
+    mkdir -p "$dst"
+    cat > "$dst/default.nix" <<'EOF'
+    # modules/home/hosts/{{ HOSTNAME }}/default.nix
+    {self, ...}: {
+      flake.homeModules."hosts/{{ HOSTNAME }}" = {backgrounds, ...}: let
+        wallpaper = "${backgrounds."wallhaven-kxo38d_1920x1080.png"}";
+      in {
+        imports = [
+          self.homeModules."profiles/ubuntu-workstation"
+        ];
 
-    # Every reference inside the host module is of the form
-    # hosts/<name>[/sub], including the header comments, so one substitution
-    # renames the module attributes, the imports and the comments together.
-    find "$dst" -type f -name '*.nix' -exec \
-        sed -i 's|hosts/{{ TEMPLATE }}|hosts/{{ HOSTNAME }}|g' {} +
+        programs = {
+          # `niri msg outputs` lists connector names and modes.
+          niri.settings.outputs."eDP-1" = {
+            position = {
+              x = 0;
+              y = 0;
+            };
+          };
+
+          noctalia.settings.wallpaper = {
+            default.path = wallpaper;
+            monitors."eDP-1".path = wallpaper;
+          };
+        };
+      };
+    }
+    EOF
 
     if grep -q '"${username}@{{ HOSTNAME }}"' "$cfg"; then
         echo ">>> $cfg already lists {{ HOSTNAME }}, leaving it alone"
@@ -159,13 +175,10 @@ new-host HOSTNAME=`hostname` TEMPLATE="glyd-24ba7c":
     fi
 
     echo
-    echo ">>> scaffolded {{ HOSTNAME }} from {{ TEMPLATE }}"
+    echo ">>> scaffolded {{ HOSTNAME }}"
     echo
-    echo "Machine-specific bits you still need to review before switching:"
-    echo "  $dst/services.nix          kanshi profiles (monitor criteria + modes)"
-    echo "  $dst/programs/niri.nix     outputs, per-output wallpapers, spawn-at-startup"
-    echo "  $dst/programs/default.nix  git signing key"
-    echo "  $dst/packages.nix          host package list"
+    echo "Before switching, set the real outputs and wallpaper in $dst/default.nix"
+    echo "(see hosts/glyd-24ba7c/monitors.nix for a multi-monitor + kanshi example)."
     echo
     echo "Then verify and switch:"
     echo "  nix eval .#homeConfigurations --apply builtins.attrNames"

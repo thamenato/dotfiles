@@ -1,22 +1,18 @@
 # modules/home/hosts/glyd-24ba7c/default.nix
+# ThinkPad P14s Gen 6 (hybrid Intel iGPU + NVIDIA dGPU)
 {self, ...}: {
-  flake.homeModules."hosts/glyd-24ba7c" = {...}: {
+  flake.homeModules."hosts/glyd-24ba7c" = {pkgs, ...}: {
     imports = [
-      self.homeModules."wayland/niri"
-      self.homeModules."hosts/glyd-24ba7c/packages"
-      self.homeModules."hosts/glyd-24ba7c/services"
-      self.homeModules."hosts/glyd-24ba7c/programs"
+      self.homeModules."profiles/ubuntu-workstation"
+      self.homeModules."hosts/glyd-24ba7c/monitors"
     ];
 
-    targets.genericLinux = {
-      enable = true;
-      gpu.enable = true;
-    };
+    home.packages = [pkgs.devbox];
 
-    home = {
-      sessionVariables = {
-        BROWSER = "zen-beta";
-      };
+    # The NVIDIA dGPU drives no outputs; holding it open keeps it out of runtime D3.
+    programs.niri.settings.debug = {
+      render-drm-device = ["/dev/dri/by-path/pci-0000:00:02.0-render"];
+      ignore-drm-device = ["/dev/dri/by-path/pci-0000:01:00.0-render"];
     };
   };
 }

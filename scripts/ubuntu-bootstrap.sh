@@ -181,9 +181,9 @@ phase2() {
     info "    just new-host        # scaffold this host's module (first time only)"
     info "    nh home switch       # builds the home-manager generation"
     info ""
-    info "'just new-host' clones the glyd-24ba7c module and registers"
-    info "'$USER@$(hostname)' in flake.homeConfigurations. Without that entry the"
-    info "switch fails. Review the monitor/kanshi bits it prints before switching."
+    info "'just new-host' writes a host module that imports the Ubuntu workstation"
+    info "profile and registers '$USER@$(hostname)' in flake.homeConfigurations."
+    info "Without that entry the switch fails. Set its outputs and wallpaper first."
     info ""
     info "Once the switch finishes, come back and run:"
     info ""
@@ -276,8 +276,8 @@ noctalia_pam_setup() {
     # noctalia links against nix's libpam, whose pam_unix.so hardcodes
     # /run/wrappers/bin/unix_chkpwd (NixOS-only path). We symlink it to the
     # system's setgid /usr/sbin/unix_chkpwd so password auth works on Ubuntu.
-    # noctalia uses "noctalia" as PAM service name (-Dpam_service in the host's
-    # programs/default.nix).
+    # noctalia uses "noctalia" as PAM service name (-Dpam_service in
+    # modules/home/profiles/ubuntu-workstation.nix).
 
     sudo tee /etc/pam.d/noctalia >/dev/null <<'EOF'
 #%PAM-1.0
@@ -453,7 +453,7 @@ _zsh_ok() { login_shell_is_nix_zsh && grep -qxF "$NIX_ZSH" /etc/shells; }
 _check_niri() {
     local unit="$HOME/.config/systemd/user/niri.service"
     _expect "niri.service comes from home-manager with X-SwitchMethod=keep-old" \
-        "add the niri.service override (see modules/home/hosts/glyd-24ba7c/programs/niri.nix), then nh home switch" \
+        "import profiles/ubuntu-workstation in the host module, then nh home switch" \
         _niri_unit_ok "$unit"
     _expect "no stray niri.service outside a niri login session" \
         "systemctl --user stop niri.service, then log in to niri again" \
@@ -485,7 +485,7 @@ _check_noctalia_pam() {
         return
     fi
     _expect "noctalia PAM helper uses the 'noctalia' service" \
-        "set mesonFlags -Dpam_service=noctalia in the host's programs/default.nix, then nh home switch" \
+        "import profiles/ubuntu-workstation in the host module, then nh home switch" \
         _pam_helper_ok "$helper"
 }
 
