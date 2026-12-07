@@ -9,7 +9,6 @@
     programs.niri = let
       terminal = "alacritty";
       menu = "noctalia msg panel-toggle launcher";
-      lockscreen = "noctalia msg lock";
     in {
       enable = true;
 
@@ -167,7 +166,7 @@
             action = spawn-sh "${menu}";
           };
           "Ctrl+Alt+L" = {
-            action = spawn "${lockscreen}";
+            action = spawn "noctalia" "msg" "session" "lock";
             hotkey-overlay.title = "Lock the Screen: noctalia";
           };
           "Mod+Shift+P" = {

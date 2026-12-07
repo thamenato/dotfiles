@@ -2,7 +2,6 @@
 {...}: {
   flake.homeModules."hosts/glyd-24ba7c/programs/niri" = {
     config,
-    lib,
     pkgs,
     ...
   }: {
@@ -21,13 +20,6 @@
           {argv = ["1password"];}
           {argv = ["slack"];}
         ];
-
-        binds = with config.lib.niri.actions; {
-          "Ctrl+Alt+L" = lib.mkForce {
-            action = spawn "noctalia" "msg" "session" "lock";
-            hotkey-overlay.title = "Lock the Screen";
-          };
-        };
 
         # The NVIDIA dGPU drives no outputs; holding it open keeps it out of runtime D3.
         debug = {
