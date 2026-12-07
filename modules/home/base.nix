@@ -1,7 +1,11 @@
 # modules/home/base.nix
 # Base homeModule that all hosts inherit from
 {self, ...}: {
-  flake.homeModules.base = {...}: {
+  flake.homeModules.base = {
+    config,
+    lib,
+    ...
+  }: {
     imports = [
       # Core modules
       self.homeModules.packages
@@ -75,5 +79,19 @@
 
     # Let Home Manager install and manage itself.
     programs.home-manager.enable = true;
+
+    # Invariants every Ubuntu host needs (see GLOSSARY.md). They hold whenever
+    # the host imports profiles/ubuntu-workstation; these catch a host that
+    # sets targets.genericLinux without it. Run with `just check`.
+    assertions = lib.optionals config.targets.genericLinux.enable [
+      {
+        assertion = config.xdg.configFile ? "systemd/user/niri.service";
+        message = "Ubuntu host without the keep-old niri.service override: a switch inside niri would kill the session. Import profiles/ubuntu-workstation.";
+      }
+      {
+        assertion = builtins.elem "-Dpam_service=noctalia" (config.programs.noctalia.package.mesonFlags or []);
+        message = "Ubuntu host with noctalia built for the 'login' PAM service: the lock screen can't unlock. Import profiles/ubuntu-workstation.";
+      }
+    ];
   };
 }

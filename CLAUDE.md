@@ -7,6 +7,7 @@ Home-manager config for every host. NixOS system configs live elsewhere; this re
 - flake-parts + import-tree: every `.nix` file under `modules/` is auto-imported and defines `flake.homeModules."<path>"`. Hosts are under `modules/home/hosts/<hostname>/` and registered in `modules/home/default.nix`.
 - Build before switching so errors show up without touching the running session: `nix build '.#homeConfigurations."$USER@$(hostname)".activationPackage' --no-link`. Then run `nh home switch . -a`.
 - Run long builds in a real terminal, never through Claude's `!` prefix. It has a time limit and cuts output off silently, so a killed build looks like a hang.
+- Run `just check` (`nix flake check`) after changing shared modules: it evaluates every host, including ones you aren't on, and fails on the Ubuntu-host assertions in `base.nix`. It isn't part of pre-commit.
 - Commit straight to `main` in this repo; no feature branches or worktrees. Pre-commit (alejandra, deadnix, ...) runs on commit.
 - Zen spaces/containers are written by an activation script that skips silently while Zen is running. If one is missing, quit Zen and switch again.
 

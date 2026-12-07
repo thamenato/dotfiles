@@ -102,6 +102,12 @@ gpu-setup host=`hostname` user=`whoami`:
     echo "Running: sudo $setup"
     sudo "$setup"
 
+# Evaluate every host (and its assertions) without building or switching.
+# `nix flake check` already evaluates each homeConfigurations entry's
+# activation package ("build skipped"), so no extra checks.* outputs are needed.
+check:
+    nix flake check
+
 # Read-only health check of a non-NixOS host (never fixes, never prompts for sudo)
 doctor:
     ./scripts/ubuntu-bootstrap.sh doctor
