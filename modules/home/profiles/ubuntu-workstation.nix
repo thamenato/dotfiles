@@ -122,7 +122,6 @@
             };
             spacesForce = true;
             spaces."Work" = {
-              id = "61890944-4b85-438a-a4fc-c044f71bc9e7";
               container = config.programs.zen-browser.profiles."default".containers."Work".id;
               position = 2000;
               theme = {

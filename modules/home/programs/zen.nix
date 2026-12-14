@@ -57,6 +57,9 @@
           "zen.view.use-single-toolbar" = false;
           "zen.view.window.scheme" = 0;
           "zen.welcome-screen.seen" = true;
+          # Zen 1.25+ opens links from other apps in a new "unsynced" window;
+          # open them as a tab in the existing window instead.
+          "zen.window-sync.open-link-in-new-unsynced-window" = false;
           "zen.workspaces.continue-where-left-off" = true;
         };
         containersForce = true;
@@ -72,7 +75,6 @@
           containers = config.programs.zen-browser.profiles."default".containers;
         in {
           "Personal" = {
-            id = "787d0fd7-5d70-4dbc-801d-3dfae851658b";
             container = containers."Personal".id;
             position = 1000;
             theme = {
