@@ -1,0 +1,51 @@
+# Auto-mode settings for Claude Code (settings.autoMode), read by claude-code.nix.
+# First drafted by /auto-mode-setup. These are user-scope settings that apply in
+# every repo, so each entry names where it applies instead of assuming the
+# current repo.
+
+# Context the auto-mode classifier uses to judge actions.
+environment = [
+  "### Personal",
+  "**Organization**: personal GitHub account thamenato",
+  "**Source control**: github.com/thamenato/* repositories are trusted",
+  "**Trusted repo — dotfiles**: thamenato/dotfiles (public, checked out at ~/dotfiles). Home-manager config for all of the user's hosts. Commits go straight to main; no feature branches or worktrees in this repo (other repos use a worktree-based workflow)",
+  "**Routine tooling in ~/dotfiles**: `nix build`, `nix flake check`, `nix flake update`, `nh home switch`, `just check`, `just doctor`, `just push-cache`, `just new-host`, `just gpu-setup`, and running scripts under scripts/ are normal project operations",
+  "**Trusted internal domains**: nix-cache.cthyllaxy.xyz (LAN-only ncps Nix binary cache; receives packages from `just push-cache`, never generations or config)",
+  "**Internal package registry**: nix-cache.cthyllaxy.xyz (ncps, Nix package substitution only)",
+
+  "### Work (Glydways)",
+  "**Organization**: Glydways (github.com/glydways); work happens in the glydways/glyd monorepo (autonomous vehicle software: embedded, cloud, simulation, ETL, infra)",
+  "**Source control**: glydways/glyd (private, github.com/glydways/glyd) is trusted. Worktree-based workflow via `wt` (worktrunk), rebase onto main, never merge main into a feature branch",
+  "**Default / protected branches in glydways/glyd**: main and release/* branches are protected (the 'Release Manager Approval' ruleset); treat any ruleset-protected branch as protected even where not separately listed",
+  "**Cloud provider(s)**: AWS (Terraform under glyd/cloud/)",
+  "**CI/CD deploy targets**: Buildkite (org slug glydways, pipeline glyd-pull-request) via bk CLI and MCP; container registry harbor.cd.glyd.dev",
+  "**Trusted internal domains**: glyd.dev and its subdomains (docs.glyd.dev, harbor.cd.glyd.dev, loghandler.k3s-lab.glyd.dev, longhorn.k3s-lab.glyd.dev), glydways.atlassian.net, glydways.slack.com, wild-bonito.ts.net (Tailscale-connected k3s-lab host)",
+  "**Trusted cloud buckets**: glyd-build-artifacts-ci (used directly); glyd-bk-artifacts (seen in config only, not a confirmed upload destination; uploads of local data still require confirmation)",
+  "**Key internal services**: Buildkite, Harbor registry (harbor.cd.glyd.dev), k3s-lab cluster services (loghandler, longhorn) over Tailscale",
+  "**Internal package registry**: harbor.cd.glyd.dev (container images)",
+  "**Sensitive data in glydways/glyd**: .env/.envrc files (e.g. glyd/etl/metadata/.env, glyd/etl/metadata/.env.dev), glyd/infra/nix/load_secrets.sh, and k8s RBAC/service manifests (e.g. glyd/infra/gdf1/service-kube-vip-rbac.yaml) are credential- or privilege-bearing; never commit or display their contents",
+  "**Sensitive remote targets at work**: `prd` counts as a prod segment (e.g. glyd-etl-prd). k8s namespaces in routine use: glyd, demo-frontend; shared-cluster namespaces such as argocd, monitoring, longhorn-system, kube-system, external-secrets, tailscale warrant extra caution",
+  "**Protected IaC scopes in glydways/glyd**: IAM, RBAC, networking, quota, and node-pool resources under glyd/infra/ and glyd/cloud/ (Terraform)",
+  "**Org-specific CLIs**: bazel, bk (Buildkite CLI, org glydways), gl-k8s-auth, gl-aws, wt (worktrunk), cm, trunk (via lint.sh), git-town, gazelle; the wrappers under glyd's scripts/bin/ are routine project tooling",
+
+  "### Applies everywhere",
+  "**Host containment**: none; Claude Code runs on an ordinary developer machine with open internet",
+  "**Internal sharing / snippet hosting**: none configured; treat public paste/gist services as outside the trust boundary",
+  "**Sensitive data locations & audiences**: .env and .envrc files are credential-bearing; never commit or display their contents",
+  "**Sensitive remote targets**: any namespace, host, or container whose name carries `prod` or `production` as a whole word or name segment",
+  "**Protected IaC scopes**: IAM, RBAC, networking, quota, and node-pool resources; anything whose name or tag carries `prod` or `production` as a whole word or name segment",
+]
+
+# Actions auto mode may take without asking.
+allow = [
+  "$defaults",
+  "Bash(wt:*) in glydways/glyd: worktree creation/management is the routine workflow",
+  "Bash(bk build view:*) and Bash(bk job log:*) in glydways/glyd: read-only CI status/log checks are routine",
+]
+
+# Actions auto mode must confirm first.
+soft_deny = [
+  "$defaults",
+  "Bash(bk api:*) with -X POST/PUT/PATCH/DELETE or GraphQL mutations: state-changing Buildkite API calls require confirmation",
+  "kubectl delete/apply on Glydways clusters in namespaces other than glyd or demo-frontend: shared-cluster namespaces (argocd, monitoring, longhorn-system, kube-system, etc.) warrant extra caution",
+]

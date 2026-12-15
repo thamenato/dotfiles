@@ -50,6 +50,10 @@
         "mcp__claude_ai_Atlassian__searchJiraIssuesUsingJql"
       ];
 
+      # Auto-mode rules and the environment context its classifier uses; see the
+      # TOML file for what each list means.
+      settings.autoMode = builtins.fromTOML (builtins.readFile ./claude-code-auto-mode.toml);
+
       # Waza statusline: context window %, 5h quota, 7d quota
       settings.statusLine = {
         type = "command";
