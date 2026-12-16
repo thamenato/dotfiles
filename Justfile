@@ -126,15 +126,24 @@ push-cache:
     paths=$(nix-store --query --references "$root")
     echo "$paths"
 
-    # Sign whole closures: ncps only accepts uploads carrying our key, and
-    # nix copy also uploads upstream dependencies ncps hasn't stored yet
-    # (it doesn't consult its upstreams for /upload). Already-stored paths
-    # are skipped.
+    # Upload only the closure paths cache.nixos.org lacks: ncps proxies that
+    # upstream already, and clients substitute each path on its own, so
+    # re-uploading glibc, gtk, ... just burns time. --no-recursive keeps
+    # nix copy from dragging the upstream closure back in.
+    echo ">>> finding paths cache.nixos.org doesn't serve"
+    # shellcheck disable=SC2086
+    missing=$(nix-store --query --requisites $paths \
+        | xargs -P32 -I{} sh -c 'h=$(basename {} | cut -d- -f1)
+            [ "$(curl -s -o /dev/null -w "%{http_code}" https://cache.nixos.org/$h.narinfo)" = 200 ] || echo {}')
+    echo "$(echo "$missing" | wc -l) paths, $(nix path-info --json-format 1 --json $missing | jq '[.[].narSize]|add/1e9*100|round/100') GB"
+
+    # ncps only accepts uploads carrying our key. zstd instead of nix copy's
+    # default single-threaded xz, which dominated the upload time.
     echo ">>> signing and uploading to $cache"
     # shellcheck disable=SC2086
-    nix store sign --recursive --key-file "$key" $paths
+    nix store sign --key-file "$key" $missing
     # shellcheck disable=SC2086
-    nix copy --to "$cache/upload" $paths
+    nix copy --no-recursive --to "$cache/upload?compression=zstd" $missing
     echo ">>> done"
 
 # Evaluate every host (and its assertions) without building or switching.

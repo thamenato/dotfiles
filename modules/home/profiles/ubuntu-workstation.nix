@@ -48,6 +48,16 @@
           printf '\n[Unit]\nX-SwitchMethod=keep-old\n' >> $out
         '';
 
+        # Substitute from our LAN ncps cache, so packages another machine pushed with
+        # `just push-cache` aren't rebuilt/re-downloaded here. Honored because the
+        # Determinate installer puts us in trusted-users. connect-timeout keeps
+        # off-LAN builds from stalling on the unreachable cache.
+        xdg.configFile."nix/nix.conf".text = ''
+          extra-substituters = https://nix-cache.cthyllaxy.xyz
+          extra-trusted-public-keys = nix-cache.cthyllaxy.xyz:JIJkt6Drj50OAeIy/5XTbV0AP1d38IAanVkxjvTBTzY=
+          connect-timeout = 5
+        '';
+
         services = {
           gnome-keyring = {
             enable = true;
