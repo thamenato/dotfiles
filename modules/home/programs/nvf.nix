@@ -34,9 +34,14 @@
 
         theme = {
           enable = true;
-          name = "rose-pine";
-          style = "main";
-          transparent = true;
+          default = "rose-pine";
+          themes.rose-pine = {
+            enable = true;
+            setupOpts = {
+              style = "main";
+              transparent = true;
+            };
+          };
         };
 
         clipboard = {

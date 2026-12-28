@@ -65,7 +65,7 @@
         inputs.niri.homeModules.niri
         inputs.niri.homeModules.stylix
         inputs.noctalia.homeModules.default
-        inputs.nvf.homeManagerModules.default
+        inputs.nvf.homeModules.default
         inputs.stylix.homeModules.stylix
         inputs.zen-browser.homeModules.beta
 
