@@ -137,13 +137,24 @@ push-cache:
             [ "$(curl -s -o /dev/null -w "%{http_code}" https://cache.nixos.org/$h.narinfo)" = 200 ] || echo {}')
     echo "$(echo "$missing" | wc -l) paths, $(nix path-info --json-format 1 --json $missing | jq '[.[].narSize]|add/1e9*100|round/100') GB"
 
+    # nix copy refuses a path whose direct references aren't in the destination,
+    # and /upload answers only for what ncps has stored, never its upstreams.
+    # Asking the normal endpoint first makes ncps pull and store them.
+    echo ">>> having ncps fetch the upstream references"
+    # shellcheck disable=SC2086
+    nix-store --query --references $missing | sort -u \
+        | { grep -vxF "$missing" || true; } \
+        | xargs -r -P16 -I{} sh -c 'h=$(basename {} | cut -d- -f1)
+            curl -sSf --retry 3 -o /dev/null "$1/$h.narinfo" || { echo "ncps cannot serve {}" >&2; exit 1; }' _ "$cache"
+
     # ncps only accepts uploads carrying our key. zstd instead of nix copy's
     # default single-threaded xz, which dominated the upload time.
     echo ">>> signing and uploading to $cache"
     # shellcheck disable=SC2086
     nix store sign --key-file "$key" $missing
+    # Negative TTL 0: don't trust "not there" answers cached by an earlier run.
     # shellcheck disable=SC2086
-    nix copy --no-recursive --to "$cache/upload?compression=zstd" $missing
+    nix copy --no-recursive --narinfo-cache-negative-ttl 0 --to "$cache/upload?compression=zstd" $missing
     echo ">>> done"
 
 # Evaluate every host (and its assertions) without building or switching.
