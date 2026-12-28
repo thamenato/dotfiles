@@ -8,7 +8,6 @@
       alejandra
       argc
       bluetui
-      devenv
       dua
       duf
       dust
@@ -27,7 +26,6 @@
       unzip
       wl-clipboard
       xh
-      xxh
       zip
 
       # apps

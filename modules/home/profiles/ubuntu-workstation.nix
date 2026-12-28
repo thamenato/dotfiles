@@ -83,7 +83,16 @@
         };
 
         home.packages = lib.mkAfter (with pkgs; [
-          image-roll
+          # TODO: back to plain `image-roll` once it builds with rust >= 1.100, which
+          # no longer infers `()` as the return type of these calls in ashpd 0.3.
+          (image-roll.overrideAttrs (old: {
+            postPatch =
+              (old.postPatch or "")
+              + ''
+                sed -i -E 's/^( +)call_method\((self\.inner\(\), "Uninstall".*)?$/\1call_method::<(), _>(\2/' \
+                  "$cargoDepsCopy"/source-registry-0/ashpd-0.3.*/src/desktop/dynamic_launcher.rs
+              '';
+          }))
           pwvucontrol
           satty
           signal-desktop
